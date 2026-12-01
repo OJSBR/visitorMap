@@ -44,6 +44,7 @@ describe('Visitor Map block', {testIsolation: false}, function() {
 	const waitJQuery = () => cy.window({timeout: 60000}).should((win) => expect(win.jQuery && win.jQuery.active).to.eq(0));
 
 	const request = (options) => cy.window({log: false}).then((win) => cy.request(Object.assign(
+		{timeout: 90000},
 		typeof options === 'string' ? {url: options} : options,
 		{headers: Object.assign({'User-Agent': win.navigator.userAgent}, (typeof options === 'string' ? {} : options.headers) || {})}
 	)));
@@ -109,6 +110,12 @@ describe('Visitor Map block', {testIsolation: false}, function() {
 	};
 
 	// ---- end of helpers ----
+
+	// The first requests to a new server of the CI build its caches and may run its scheduled
+	// tasks, which keeps it busy for more than a minute: wait for that once, before the tests.
+	before(function() {
+		cy.request({url: pageUrl(''), timeout: 180000, failOnStatusCode: false});
+	});
 
 	before(function() {
 		login(adminUser, adminPassword);
